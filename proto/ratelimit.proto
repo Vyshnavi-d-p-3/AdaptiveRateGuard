@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package ratelimit;
+
+option go_package = "github.com/Vyshnavi-d-p-3/AdaptiveRateGuard/proto";
+
+// RateLimitService exposes per-client, per-endpoint rate limiting
+// backed by a Redis sliding-window algorithm.
+service RateLimitService {
+  rpc CheckLimit(CheckLimitRequest) returns (CheckLimitResponse);
+  rpc GetMetrics(GetMetricsRequest) returns (GetMetricsResponse);
+}
+
+message CheckLimitRequest {
+  string client_id = 1;   // e.g. "user:abc123"
+  string endpoint  = 2;   // e.g. "/api/v1/search"
+}
+
+message CheckLimitResponse {
+  bool   allowed        = 1;  // true = request permitted
+  int64  remaining      = 2;  // tokens remaining in current window
+  int64  reset_at_unix  = 3;  // when the window resets (Unix ms)
+  string reason         = 4;  // populated when allowed=false
+}
+
+message GetMetricsRequest {
+  string endpoint = 1;  // empty = all endpoints
+}
+
+message GetMetricsResponse {
+  repeated EndpointMetrics metrics = 1;
+}
+
+message EndpointMetrics {
+  string endpoint       = 1;
+  double p50_latency_ms = 2;
+  double p95_latency_ms = 3;
+  double p99_latency_ms = 4;
+  int64  allow_count    = 5;
+  int64  deny_count     = 6;
+}

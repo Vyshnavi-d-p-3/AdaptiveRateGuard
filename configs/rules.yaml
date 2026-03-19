@@ -1,0 +1,44 @@
+# AdaptiveRateGuard — Rate Limit Rules
+# ------------------------------------
+# Rules are evaluated in order. The first exact match wins.
+# Wildcards (*) match any value and act as fallbacks.
+#
+# Fields:
+#   client_id  - client identifier, e.g. "user:abc123" or "*" for all
+#   endpoint   - API path, e.g. "/api/v1/search" or "*" for all
+#   limit      - max requests per window
+#   window_ms  - window size in milliseconds
+#
+# Hot-reload: edit this file and changes apply within 5 seconds —
+# no restart needed.
+
+rules:
+  # Search endpoint — higher limit, generous window
+  - client_id: "*"
+    endpoint:  "/api/v1/search"
+    limit:     500
+    window_ms: 60000
+
+  # Checkout — strict limit to prevent abuse
+  - client_id: "*"
+    endpoint:  "/api/v1/checkout"
+    limit:     10
+    window_ms: 60000
+
+  # Auth — moderate limit
+  - client_id: "*"
+    endpoint:  "/api/v1/auth"
+    limit:     20
+    window_ms: 60000
+
+  # Internal services get a higher global limit
+  - client_id: "service:internal"
+    endpoint:  "*"
+    limit:     5000
+    window_ms: 60000
+
+  # Global fallback for anything not explicitly matched
+  - client_id: "*"
+    endpoint:  "*"
+    limit:     100
+    window_ms: 60000

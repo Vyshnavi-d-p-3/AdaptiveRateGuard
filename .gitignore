@@ -1,0 +1,28 @@
+bin/
+*.exe
+*.test
+*.out
+
+# Go
+go.sum
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+data/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Docker
+.docker/
+
+# Grafana
+grafana-data/

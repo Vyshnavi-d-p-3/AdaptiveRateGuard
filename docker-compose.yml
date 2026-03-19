@@ -1,0 +1,60 @@
+version: "3.9"
+
+services:
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "50051:50051"   # gRPC
+      - "9090:9090"     # Prometheus metrics
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - GRPC_PORT=50051
+      - METRICS_PORT=9090
+      - CONFIG_PATH=/app/configs/rules.yaml
+    volumes:
+      - ./configs:/app/configs   # hot-reload: edit configs/rules.yaml locally
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  predictor:
+    build:
+      context: .
+      dockerfile: Dockerfile.predictor
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      - server
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
